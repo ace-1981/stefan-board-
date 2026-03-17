@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>סכמה חשמלית - הגנת שתי ידיים</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    background: #f5f5f0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    direction: ltr;
+}
+h1 { margin: 10px 0 5px; font-size: 22px; color: #333; direction: rtl; }
+.controls-panel {
+    display: flex; gap: 15px; margin: 8px 0; align-items: center;
+    flex-wrap: wrap; justify-content: center; direction: rtl;
+}
+.btn {
+    padding: 8px 18px; border: 2px solid #555; border-radius: 8px;
+    cursor: pointer; font-size: 14px; font-weight: bold;
+    user-select: none; transition: all 0.15s;
+}
+.btn-s1, .btn-s2 { background: #4CAF50; color: white; border-color: #388E3C; }
+.btn-s1:active, .btn-s2:active, .btn-s1.pressed, .btn-s2.pressed {
+    background: #81C784; transform: scale(0.95);
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.3);
+}
+.btn-em1 {
+    background: #f44336; color: white; border-color: #c62828;
+    border-radius: 50%; width: 60px; height: 60px; padding: 0;
+    font-size: 11px; display: flex; align-items: center;
+    justify-content: center; text-align: center; line-height: 1.2;
+}
+.btn-em1.tripped { background: #880E4F; box-shadow: inset 0 3px 8px rgba(0,0,0,0.5); }
+.btn-b1 { background: #2196F3; color: white; border-color: #1565C0; }
+.btn-b1.inactive { background: #90CAF9; color: #555; }
+.status-panel {
+    display: flex; gap: 12px; margin: 5px 0; flex-wrap: wrap;
+    justify-content: center; direction: rtl;
+}
+.status-item {
+    padding: 4px 12px; border-radius: 5px; font-size: 13px;
+    font-weight: bold; background: #e0e0e0; color: #666; transition: all 0.2s;
+}
+.status-item.active { background: #FFEB3B; color: #333; box-shadow: 0 0 8px rgba(255,235,59,0.6); }
+.status-item.motor-on {
+    background: #4CAF50; color: white;
+    box-shadow: 0 0 12px rgba(76,175,80,0.7);
+    animation: pulse 0.8s ease-in-out infinite;
+}
+@keyframes pulse {
+    0%, 100% { box-shadow: 0 0 8px rgba(76,175,80,0.5); }
+    50% { box-shadow: 0 0 16px rgba(76,175,80,0.9); }
+}
+.svg-container {
+    background: white; border: 2px solid #ccc; border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin: 5px; overflow: auto;
+}
+svg text { font-family: 'Segoe UI', Arial, sans-serif; }
+.wire { stroke: #333; stroke-width: 2; fill: none; }
+.wire.energized { stroke: #2E7D32; stroke-width: 2.5; animation: blink-green 0.7s ease-in-out infinite; }
+.wire-rail-plus { stroke: #d32f2f; stroke-width: 3; }
+.wire-rail-minus { stroke: #1565C0; stroke-width: 3; }
+.coil-body { fill: #fff; stroke: #333; stroke-width: 2; }
+.coil-body.energized { fill: #C8E6C9; stroke: #2E7D32; stroke-width: 2.5; animation: blink-coil 0.7s ease-in-out infinite; }
+.contact-line { stroke: #333; stroke-width: 2.5; }
+.contact-line.closed { stroke: #2E7D32; animation: blink-green 0.7s ease-in-out infinite; }
+@keyframes blink-green {
+    0%, 100% { stroke: #1B5E20; }
+    50% { stroke: #4CAF50; }
+}
+@keyframes blink-coil {
+    0%, 100% { fill: #A5D6A7; stroke: #1B5E20; }
+    50% { fill: #C8E6C9; stroke: #388E3C; }
+}
+.component-label { font-size: 13px; font-weight: bold; fill: #333; text-anchor: middle; }
+.component-sublabel { font-size: 10px; fill: #666; text-anchor: middle; }
+.indicator { fill: #90A4AE; stroke: #546E7A; stroke-width: 1.5; }
+.indicator.on { fill: #42A5F5; stroke: #1565C0; filter: url(#glow); }
+.terminal-circle { fill: #fff; stroke: #333; stroke-width: 1.5; }
+.terminal-num { font-size: 9px; fill: #333; text-anchor: middle; dominant-baseline: central; }
+.dashed-line { stroke: #999; stroke-width: 1.5; stroke-dasharray: 8, 5; }
+.field-label { font-size: 11px; fill: #555; text-anchor: middle; }
+.motor-circle { fill: #fff; stroke: #333; stroke-width: 2.5; }
+.motor-circle.running { fill: #E8F5E9; stroke: #2E7D32; }
+.timer-bar-bg { fill: #e0e0e0; rx: 3; }
+.timer-bar-fill { fill: #FF9800; rx: 3; transition: width 0.05s; }
+.section-label { font-size: 15px; font-weight: bold; fill: #444; text-anchor: middle; }
+.wire-color-label { font-size: 9px; fill: #888; text-anchor: middle; }
+.mech-link { stroke: #999; stroke-width: 1; stroke-dasharray: 3,3; }
+.instructions { font-size: 13px; color: #666; margin: 5px; text-align: center; direction: rtl; }
+</style>
+</head>
+<body>
+<h1>סכמה חשמלית - הגנת שתי ידיים (Two-Hand Safety)</h1>
+<div class="instructions">לחץ והחזק את שני הכפתורים S1 ו-S2 בו זמנית למשך שנייה אחת להפעלת המשאבה<br>מקלדת: <b>Z</b> = S1 | <b>M</b> = S2 | <b>E</b> = חירום EM1 | <b>B</b> = חיישן B1</div>
+
+<div class="controls-panel">
+    <button class="btn btn-s1" id="btnS1"
+        onmousedown="pressS1()" onmouseup="releaseS1()" onmouseleave="releaseS1()"
+        ontouchstart="pressS1()" ontouchend="releaseS1()">S1 כפתור 1 [Z]</button>
+    <button class="btn btn-s2" id="btnS2"
+        onmousedown="pressS2()" onmouseup="releaseS2()" onmouseleave="releaseS2()"
+        ontouchstart="pressS2()" ontouchend="releaseS2()">S2 כפתור 2 [M]</button>
+    <button class="btn btn-em1" id="btnEM1" onclick="toggleEM1()">EM1<br>חירום [E]</button>
+    <button class="btn btn-b1" id="btnB1" onclick="toggleB1()">B1 חיישן קרבה [B]</button>
+</div>
+
+<div class="status-panel">
+    <span class="status-item" id="stT1">T1: 0.0s</span>
+    <span class="status-item" id="stT2">T2: 0.0s</span>
+    <span class="status-item" id="stR1">R1</span>
+    <span class="status-item" id="stR2">R2</span>
+    <span class="status-item" id="stT3">T3</span>
+    <span class="status-item" id="stC1cont">מגעון</span>
+    <span class="status-item" id="stSV1">SV1</span>
+    <span class="status-item" id="stMotor">M1 משאבה</span>
+</div>
+
+<div class="svg-container">
+<svg id="schematic" viewBox="0 0 1450 950" width="1420" height="930">
+<defs>
+    <filter id="glow">
+        <feGaussianBlur stdDeviation="3" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="5" orient="auto">
+        <path d="M0,0 L10,3 L0,6 Z" fill="#777"/>
+    </marker>
+</defs>
+
+<!-- ============ POWER RAILS ============ -->
+<line x1="60" y1="45" x2="1400" y2="45" class="wire-rail-plus"/>
+<text x="40" y="49" font-size="14" font-weight="bold" fill="#d32f2f" text-anchor="end">24+</text>
+<line x1="60" y1="70" x2="1400" y2="70" class="wire-rail-minus"/>
+<text x="40" y="74" font-size="14" font-weight="bold" fill="#1565C0" text-anchor="end">24-</text>
+<!-- 24- bottom rail -->
+<line x1="60" y1="560" x2="1400" y2="560" class="wire-rail-minus"/>
+<text x="40" y="564" font-size="14" font-weight="bold" fill="#1565C0" text-anchor="end">24-</text>
+
+<!-- ============ POWER SUPPLY (PKZM + Transformer) ============ -->
+<line x1="80" y1="100" x2="80" y2="170" class="wire"/>
+<line x1="95" y1="100" x2="95" y2="170" class="wire"/>
+<line x1="110" y1="100" x2="110" y2="170" class="wire"/>
+<text x="80" y="120" font-size="14" fill="#333" text-anchor="middle">×</text>
+<text x="95" y="120" font-size="14" fill="#333" text-anchor="middle">×</text>
+<text x="110" y="120" font-size="14" fill="#333" text-anchor="middle">×</text>
+<rect x="65" y="93" width="60" height="20" rx="3" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="95" y="107" class="component-label" font-size="10">PKZM</text>
+<text x="135" y="107" font-size="9" fill="#666">6A</text>
+<rect x="70" y="175" width="50" height="45" rx="3" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="95" y="195" class="component-label" font-size="10">C1</text>
+<text x="95" y="210" class="component-sublabel">230/24</text>
+<line x1="95" y1="170" x2="95" y2="175" class="wire"/>
+<text x="65" y="32" font-size="10" fill="#333">L</text>
+<text x="65" y="82" font-size="10" fill="#333">N</text>
+
+<!-- ============ COL 1: T1 COIL + S1 CONTACT ============ -->
+<!-- Path: 24+ → T1:A1 → T1 coil → T1:A2 → S1 contact (N.O.) → terminal ③ → field S1 → terminal ④ → 24- -->
+<g id="g-t1-col">
+    <line x1="250" y1="45" x2="250" y2="130" class="wire" id="w-t1-top"/>
+    <text x="235" y="128" class="component-sublabel">A1</text>
+    <rect x="225" y="130" width="50" height="60" rx="4" class="coil-body" id="coil-t1"/>
+    <circle cx="250" cy="155" r="7" class="indicator" id="ind-t1"/>
+    <text x="285" y="158" font-size="13" font-weight="bold" fill="#333">T1</text>
+    <text x="235" y="202" class="component-sublabel">A2</text>
+    <line x1="250" y1="190" x2="250" y2="210" class="wire" id="w-t1-mid"/>
+    <text x="250" y="225" class="component-sublabel">FUNCTION H</text>
+    <text x="250" y="240" font-size="9" fill="#555" text-anchor="middle">טיימר 1 לחצן</text>
+    <rect x="226" y="246" width="48" height="7" class="timer-bar-bg"/>
+    <rect x="226" y="246" width="0" height="7" class="timer-bar-fill" id="bar-t1"/>
+    <text x="250" y="268" font-size="10" fill="#1565C0" text-anchor="middle" font-family="monospace" id="timer-t1-display">0.0 / 0.5</text>
+    <text x="250" y="280" font-size="11" fill="#c62828" text-anchor="middle" font-family="monospace" font-weight="bold" id="timer-t1-countdown">⏱ 0.5s</text>
+</g>
+<!-- S1 N.O. contact in T1 coil circuit -->
+<g id="g-s1-contact">
+    <line x1="250" y1="210" x2="250" y2="270" class="wire" id="w-s1c-top"/>
+    <line x1="250" y1="270" x2="250" y2="285" class="contact-line" id="cs1-a"/>
+    <line x1="250" y1="285" x2="265" y2="305" class="contact-line" id="cs1-arm" stroke-linecap="round"/>
+    <line x1="250" y1="315" x2="250" y2="325" class="contact-line" id="cs1-b"/>
+    <text x="275" y="300" font-size="11" font-weight="bold" fill="#4CAF50">S1</text>
+</g>
+<!-- Wire from S1 contact down to terminal strip (terminal ③) -->
+<line x1="250" y1="325" x2="250" y2="560" class="wire" id="w-s1c-bot"/>
+<!-- Terminal ③ wire down to field -->
+<line x1="250" y1="560" x2="250" y2="600" class="wire"/>
+
+<!-- ============ COL 2: T2 COIL + S2 CONTACT ============ -->
+<g id="g-t2-col">
+    <line x1="380" y1="45" x2="380" y2="130" class="wire" id="w-t2-top"/>
+    <text x="365" y="128" class="component-sublabel">A1</text>
+    <rect x="355" y="130" width="50" height="60" rx="4" class="coil-body" id="coil-t2"/>
+    <circle cx="372" cy="150" r="6" class="indicator" id="ind-t2a"/>
+    <circle cx="388" cy="150" r="6" class="indicator" id="ind-t2b"/>
+    <text x="415" y="158" font-size="13" font-weight="bold" fill="#333">T2</text>
+    <text x="365" y="202" class="component-sublabel">A2</text>
+    <line x1="380" y1="190" x2="380" y2="210" class="wire" id="w-t2-mid"/>
+    <text x="380" y="225" class="component-sublabel">FUNCTION H</text>
+    <text x="380" y="240" font-size="9" fill="#555" text-anchor="middle">טיימר 2 לחצן</text>
+    <rect x="356" y="246" width="48" height="7" class="timer-bar-bg"/>
+    <rect x="356" y="246" width="0" height="7" class="timer-bar-fill" id="bar-t2"/>
+    <text x="380" y="268" font-size="10" fill="#1565C0" text-anchor="middle" font-family="monospace" id="timer-t2-display">0.0 / 0.5</text>
+    <text x="380" y="280" font-size="11" fill="#c62828" text-anchor="middle" font-family="monospace" font-weight="bold" id="timer-t2-countdown">⏱ 0.5s</text>
+</g>
+<!-- S2 N.O. contact in T2 coil circuit -->
+<g id="g-s2-contact">
+    <line x1="380" y1="210" x2="380" y2="270" class="wire" id="w-s2c-top"/>
+    <line x1="380" y1="270" x2="380" y2="285" class="contact-line" id="cs2-a"/>
+    <line x1="380" y1="285" x2="395" y2="305" class="contact-line" id="cs2-arm" stroke-linecap="round"/>
+    <line x1="380" y1="315" x2="380" y2="325" class="contact-line" id="cs2-b"/>
+    <text x="405" y="300" font-size="11" font-weight="bold" fill="#4CAF50">S2</text>
+</g>
+<line x1="380" y1="325" x2="380" y2="560" class="wire" id="w-s2c-bot"/>
+<line x1="380" y1="560" x2="380" y2="600" class="wire"/>
+
+<!-- ============ COL 3: T1:15-18 + T2:15-18 contacts in series ============ -->
+<!-- Path: 24+ → T1(15→18) → T2(15→18) → junction → to R1 coil & R2 coil -->
+<line x1="500" y1="45" x2="500" y2="100" class="wire" id="w-c-top1"/>
+<!-- T1 CONTACT 15-18 (N.O.) -->
+<g id="g-t1-contact">
+    <text x="515" y="98" class="component-sublabel">15</text>
+    <line x1="500" y1="100" x2="500" y2="115" class="contact-line" id="ct1-a"/>
+    <line x1="500" y1="115" x2="515" y2="135" class="contact-line" id="ct1-arm" stroke-linecap="round"/>
+    <line x1="500" y1="145" x2="500" y2="155" class="contact-line" id="ct1-b"/>
+    <text x="515" y="160" class="component-sublabel">18</text>
+    <text x="530" y="128" font-size="11" font-weight="bold" fill="#333">T1</text>
+</g>
+<line x1="500" y1="155" x2="500" y2="180" class="wire" id="w-t1t2-mid"/>
+<!-- T2 CONTACT 15-18 (N.O.) -->
+<g id="g-t2-contact">
+    <text x="515" y="178" class="component-sublabel">15</text>
+    <line x1="500" y1="180" x2="500" y2="195" class="contact-line" id="ct2-a"/>
+    <line x1="500" y1="195" x2="515" y2="215" class="contact-line" id="ct2-arm" stroke-linecap="round"/>
+    <line x1="500" y1="225" x2="500" y2="235" class="contact-line" id="ct2-b"/>
+    <text x="515" y="240" class="component-sublabel">18</text>
+    <text x="530" y="208" font-size="11" font-weight="bold" fill="#333">T2</text>
+</g>
+<!-- Junction after T2:18 - splits to R1 coil and R2 coil -->
+<line x1="500" y1="235" x2="500" y2="260" class="wire" id="w-junc-down"/>
+<circle cx="500" cy="260" r="3" fill="#333" id="junction-dot"/>
+<!-- Branch right to R1 -->
+<line x1="500" y1="260" x2="610" y2="260" class="wire" id="w-junc-to-r1"/>
+
+<!-- ============ COL 4: R1 COIL + SELF-HOLDING ============ -->
+<!-- Two parallel paths to R1:A1: -->
+<!--   Path A: Timer contacts junction (500,260) → horizontal → (610,260) → R1:A1 -->
+<!--   Path B: 24+ → S1(N.O.) → S2(N.O.) → R1:9-5(N.O.) → (610,260) → R1:A1 -->
+
+<!-- R1 SELF-HOLDING PATH: 24+ → S1 → S2 → R1:9-5 → junction at R1:A1 -->
+<line x1="610" y1="45" x2="610" y2="75" class="wire" id="w-r1sh-top"/>
+<!-- S1 N.O. contact in self-hold path -->
+<g id="g-s1-selfhold">
+    <line x1="610" y1="75" x2="610" y2="90" class="contact-line" id="cs1sh-a"/>
+    <line x1="610" y1="90" x2="625" y2="110" class="contact-line" id="cs1sh-arm" stroke-linecap="round"/>
+    <line x1="610" y1="120" x2="610" y2="130" class="contact-line" id="cs1sh-b"/>
+    <text x="635" y="103" font-size="11" font-weight="bold" fill="#4CAF50">S1</text>
+</g>
+<line x1="610" y1="130" x2="610" y2="140" class="wire" id="w-s1sh-to-s2sh"/>
+<!-- S2 N.O. contact in self-hold path -->
+<g id="g-s2-selfhold">
+    <line x1="610" y1="140" x2="610" y2="155" class="contact-line" id="cs2sh-a"/>
+    <line x1="610" y1="155" x2="625" y2="175" class="contact-line" id="cs2sh-arm" stroke-linecap="round"/>
+    <line x1="610" y1="185" x2="610" y2="195" class="contact-line" id="cs2sh-b"/>
+    <text x="635" y="168" font-size="11" font-weight="bold" fill="#4CAF50">S2</text>
+</g>
+<line x1="610" y1="195" x2="610" y2="205" class="wire" id="w-s2sh-to-r1sh"/>
+<!-- R1:9-5 N.O. self-hold contact -->
+<g id="g-r1-selfhold">
+    <text x="625" y="203" class="component-sublabel">9</text>
+    <line x1="610" y1="205" x2="610" y2="220" class="contact-line" id="cr1sh-a"/>
+    <line x1="610" y1="220" x2="625" y2="240" class="contact-line" id="cr1sh-arm" stroke-linecap="round"/>
+    <line x1="610" y1="250" x2="610" y2="260" class="contact-line" id="cr1sh-b"/>
+    <text x="625" y="263" class="component-sublabel">5</text>
+    <text x="640" y="233" font-size="11" font-weight="bold" fill="#333">R1</text>
+    <text x="640" y="247" font-size="9" fill="#888">אחזקה</text>
+</g>
+<!-- Mechanical link: R1 coil → R1:9-5 self-hold contact -->
+<line x1="610" y1="310" x2="610" y2="260" class="mech-link" stroke="#999"/>
+
+<!-- Junction: timer contacts path meets self-holding path -->
+<circle cx="610" cy="260" r="3" fill="#333"/>
+
+<!-- R1 COIL -->
+<g id="g-r1-coil">
+    <line x1="610" y1="260" x2="610" y2="310" class="wire" id="w-r1-top"/>
+    <text x="625" y="308" class="component-sublabel">A1</text>
+    <rect x="585" y="310" width="50" height="55" rx="4" class="coil-body" id="coil-r1"/>
+    <text x="610" y="342" class="component-label">R1</text>
+    <text x="625" y="377" class="component-sublabel">A2</text>
+    <line x1="610" y1="365" x2="610" y2="560" class="wire" id="w-r1-to-minus"/>
+</g>
+
+<!-- ============ COL 5: R2:9-5 + R1:10-6 contacts in series → T3 ============ -->
+<!-- Path: 24+ → R2(9→5) → R1(10→6) → T3:A1 → T3 coil → T3:A2 → 24- -->
+<line x1="730" y1="45" x2="730" y2="100" class="wire" id="w-r1c-top"/>
+<!-- R2 CONTACT 9-5 (N.O.) -->
+<g id="g-r2-contact">
+    <text x="720" y="95" class="component-sublabel">9</text>
+    <line x1="730" y1="100" x2="730" y2="115" class="contact-line" id="cr2-a"/>
+    <line x1="730" y1="115" x2="745" y2="135" class="contact-line" id="cr2-arm" stroke-linecap="round"/>
+    <line x1="730" y1="145" x2="730" y2="155" class="contact-line" id="cr2-b"/>
+    <text x="720" y="165" class="component-sublabel">5</text>
+    <text x="755" y="128" font-size="11" font-weight="bold" fill="#333">R2</text>
+</g>
+<line x1="730" y1="155" x2="730" y2="180" class="wire" id="w-r2c-to-r1c"/>
+<!-- R1 CONTACT 10-6 (N.O.) -->
+<g id="g-r1-contact-aux">
+    <text x="720" y="175" class="component-sublabel">10</text>
+    <line x1="730" y1="180" x2="730" y2="195" class="contact-line" id="cr1a-a"/>
+    <line x1="730" y1="195" x2="745" y2="215" class="contact-line" id="cr1a-arm" stroke-linecap="round"/>
+    <line x1="730" y1="225" x2="730" y2="235" class="contact-line" id="cr1a-b"/>
+    <text x="720" y="245" class="component-sublabel">6</text>
+    <text x="755" y="208" font-size="11" font-weight="bold" fill="#333">R1</text>
+</g>
+<!-- Wire from R1:6 to T3:A1 -->
+<line x1="730" y1="235" x2="730" y2="260" class="wire" id="w-r1c-to-t3"/>
+
+<!-- ============ T3 TIMER - PUMP ACTIVATION ============ -->
+<g id="g-t3">
+    <text x="745" y="258" class="component-sublabel">A1 A2</text>
+    <rect x="705" y="260" width="50" height="55" rx="4" class="coil-body" id="coil-t3"/>
+    <circle cx="730" cy="282" r="7" class="indicator" id="ind-t3"/>
+    <text x="765" y="285" font-size="13" font-weight="bold" fill="#333">T3</text>
+    <line x1="730" y1="315" x2="730" y2="560" class="wire" id="w-t3-bot"/>
+    <text x="730" y="338" font-size="9" fill="#555" text-anchor="middle">טיימר הפעלת</text>
+    <text x="730" y="350" font-size="9" fill="#555" text-anchor="middle">משאבה</text>
+    <text x="730" y="365" class="component-sublabel">FUNCTION H</text>
+    <rect x="706" y="372" width="48" height="7" class="timer-bar-bg"/>
+    <rect x="706" y="372" width="0" height="7" class="timer-bar-fill" id="bar-t3"/>
+    <text x="730" y="394" font-size="10" fill="#1565C0" text-anchor="middle" font-family="monospace" id="timer-t3-display">0.0 / 13.0</text>
+    <text x="730" y="408" font-size="11" fill="#c62828" text-anchor="middle" font-family="monospace" font-weight="bold" id="timer-t3-countdown">⏱ 13.0s</text>
+</g>
+
+<!-- ============ COL 6: T3:15-18 contact ============ -->
+<line x1="870" y1="45" x2="870" y2="100" class="wire" id="w-t3c-top"/>
+<g id="g-t3-contact">
+    <text x="860" y="95" class="component-sublabel">15</text>
+    <line x1="870" y1="100" x2="870" y2="115" class="contact-line" id="ct3-a"/>
+    <line x1="870" y1="115" x2="885" y2="135" class="contact-line" id="ct3-arm" stroke-linecap="round"/>
+    <line x1="870" y1="145" x2="870" y2="155" class="contact-line" id="ct3-b"/>
+    <text x="860" y="165" class="component-sublabel">18</text>
+    <text x="898" y="128" font-size="11" font-weight="bold" fill="#333">T3</text>
+</g>
+
+<!-- ============ COL 7: Contactor coil (מגעון משאבה) ============ -->
+<!-- Path: T3:18 → junction → contactor coil → 24- -->
+<!-- Also branches to R2 coil and SV1 -->
+<line x1="870" y1="155" x2="870" y2="175" class="wire" id="w-t3c-to-junc2"/>
+<circle cx="870" cy="175" r="3" fill="#333" id="junction-dot2"/>
+<!-- EM1 N.C. contact (emergency stop) in contactor path -->
+<line x1="870" y1="175" x2="870" y2="190" class="wire" id="w-contactor-feed"/>
+<g id="g-em1-contact">
+    <line x1="870" y1="190" x2="870" y2="205" class="contact-line" id="cem1-a"/>
+    <line x1="870" y1="205" x2="855" y2="225" class="contact-line" id="cem1-arm" stroke-linecap="round"/>
+    <line x1="862" y1="210" x2="870" y2="220" stroke="#333" stroke-width="1.5"/>
+    <line x1="870" y1="225" x2="870" y2="240" class="contact-line" id="cem1-b"/>
+    <text x="895" y="215" font-size="11" font-weight="bold" fill="#c62828">EM1</text>
+    <text x="895" y="228" font-size="9" fill="#c62828">NC</text>
+</g>
+<!-- B1 N.O. contact (proximity sensor) -->
+<line x1="870" y1="240" x2="870" y2="255" class="wire" id="w-em-to-b1"/>
+<g id="g-b1-contact">
+    <line x1="870" y1="255" x2="870" y2="270" class="contact-line" id="cb1-a"/>
+    <line x1="870" y1="270" x2="885" y2="290" class="contact-line" id="cb1-arm" stroke-linecap="round"/>
+    <line x1="870" y1="300" x2="870" y2="310" class="contact-line" id="cb1-b"/>
+    <text x="895" y="283" font-size="11" font-weight="bold" fill="#1565C0">B1</text>
+    <text x="895" y="296" font-size="9" fill="#1565C0">NO</text>
+</g>
+<!-- Junction: branch to SV1 -->
+<circle cx="870" cy="305" r="3" fill="#333"/>
+<!-- Contactor coil (מגעון משאבה) -->
+<g id="g-cont-coil">
+    <text x="885" y="308" class="component-sublabel">A1</text>
+    <rect x="845" y="310" width="50" height="55" rx="4" class="coil-body" id="coil-cont"/>
+    <text x="870" y="335" class="component-label" font-size="11">מגעון</text>
+    <text x="870" y="350" class="component-sublabel">משאבה</text>
+    <text x="885" y="377" class="component-sublabel">A2</text>
+    <line x1="870" y1="365" x2="870" y2="560" class="wire" id="w-cont-bot"/>
+</g>
+
+<!-- ============ COL 9: R2 COIL ============ -->
+<!-- Fed from B1 proximity sensor (24V signal) -->
+<line x1="1100" y1="45" x2="1100" y2="130" class="wire" id="w-r2-feed-top"/>
+<!-- B1 N.O. contact feeds R2 -->
+<g id="g-b1-r2-contact">
+    <line x1="1100" y1="130" x2="1100" y2="145" class="contact-line" id="cb1r2-a"/>
+    <line x1="1100" y1="145" x2="1115" y2="165" class="contact-line" id="cb1r2-arm" stroke-linecap="round"/>
+    <line x1="1100" y1="175" x2="1100" y2="185" class="contact-line" id="cb1r2-b"/>
+    <text x="1125" y="158" font-size="11" font-weight="bold" fill="#1565C0">B1</text>
+    <text x="1125" y="172" font-size="9" fill="#1565C0">NO</text>
+</g>
+<line x1="1100" y1="185" x2="1100" y2="310" class="wire" id="w-b1-to-r2"/>
+<g id="g-r2-coil">
+    <text x="1115" y="308" class="component-sublabel">A1</text>
+    <rect x="1075" y="310" width="50" height="55" rx="4" class="coil-body" id="coil-r2"/>
+    <text x="1100" y="342" class="component-label">R2</text>
+    <text x="1115" y="377" class="component-sublabel">A2</text>
+    <line x1="1100" y1="365" x2="1100" y2="560" class="wire" id="w-r2-bot"/>
+</g>
+
+<!-- ============ COL 10: SV1 SOLENOID VALVE ============ -->
+<!-- Path: 24+ → T3:15-18 contact → S1(N.O.) → S2(N.O.) → EM1(N.C.) → SV1 → 24- -->
+<line x1="1230" y1="45" x2="1230" y2="100" class="wire" id="w-sv1c-top"/>
+<!-- T3 contact for SV1 -->
+<g id="g-t3-sv1-contact">
+    <text x="1220" y="95" class="component-sublabel">15</text>
+    <line x1="1230" y1="100" x2="1230" y2="115" class="contact-line" id="ct3sv-a"/>
+    <line x1="1230" y1="115" x2="1245" y2="135" class="contact-line" id="ct3sv-arm" stroke-linecap="round"/>
+    <line x1="1230" y1="145" x2="1230" y2="155" class="contact-line" id="ct3sv-b"/>
+    <text x="1220" y="165" class="component-sublabel">18</text>
+    <text x="1258" y="128" font-size="11" font-weight="bold" fill="#333">T3</text>
+</g>
+<line x1="1230" y1="155" x2="1230" y2="170" class="wire" id="w-sv1-t3-to-s1"/>
+<!-- S1 N.O. contact in SV1 circuit -->
+<g id="g-s1-sv1">
+    <line x1="1230" y1="170" x2="1230" y2="185" class="contact-line" id="cs1sv-a"/>
+    <line x1="1230" y1="185" x2="1245" y2="205" class="contact-line" id="cs1sv-arm" stroke-linecap="round"/>
+    <line x1="1230" y1="215" x2="1230" y2="225" class="contact-line" id="cs1sv-b"/>
+    <text x="1255" y="198" font-size="11" font-weight="bold" fill="#4CAF50">S1</text>
+</g>
+<line x1="1230" y1="225" x2="1230" y2="240" class="wire" id="w-sv1-s1-to-s2"/>
+<!-- S2 N.O. contact in SV1 circuit -->
+<g id="g-s2-sv1">
+    <line x1="1230" y1="240" x2="1230" y2="255" class="contact-line" id="cs2sv-a"/>
+    <line x1="1230" y1="255" x2="1245" y2="275" class="contact-line" id="cs2sv-arm" stroke-linecap="round"/>
+    <line x1="1230" y1="285" x2="1230" y2="295" class="contact-line" id="cs2sv-b"/>
+    <text x="1255" y="268" font-size="11" font-weight="bold" fill="#4CAF50">S2</text>
+</g>
+<line x1="1230" y1="295" x2="1230" y2="300" class="wire" id="w-sv1-s2-to-em1"/>
+<!-- EM1 N.C. contact in SV1 circuit -->
+<g id="g-em1-sv1">
+    <line x1="1230" y1="300" x2="1230" y2="315" class="contact-line" id="cem1sv-a"/>
+    <line x1="1230" y1="315" x2="1215" y2="335" class="contact-line" id="cem1sv-arm" stroke-linecap="round"/>
+    <line x1="1222" y1="320" x2="1230" y2="330" stroke="#333" stroke-width="1.5"/>
+    <line x1="1230" y1="335" x2="1230" y2="345" class="contact-line" id="cem1sv-b"/>
+    <text x="1255" y="323" font-size="11" font-weight="bold" fill="#c62828">EM1</text>
+    <text x="1255" y="336" font-size="9" fill="#c62828">NC</text>
+</g>
+<line x1="1230" y1="345" x2="1230" y2="350" class="wire" id="w-sv1-em1-to-r1"/>
+<!-- R1 N.O. contact in SV1 circuit -->
+<g id="g-r1-sv1">
+    <line x1="1230" y1="350" x2="1230" y2="365" class="contact-line" id="cr1sv-a"/>
+    <line x1="1230" y1="365" x2="1245" y2="385" class="contact-line" id="cr1sv-arm" stroke-linecap="round"/>
+    <line x1="1230" y1="395" x2="1230" y2="405" class="contact-line" id="cr1sv-b"/>
+    <text x="1255" y="378" font-size="11" font-weight="bold" fill="#1565C0">R1</text>
+</g>
+<line x1="1230" y1="405" x2="1230" y2="410" class="wire" id="w-sv1-r1-to-r2"/>
+<!-- R2 N.O. contact in SV1 circuit -->
+<g id="g-r2-sv1">
+    <line x1="1230" y1="410" x2="1230" y2="425" class="contact-line" id="cr2sv-a"/>
+    <line x1="1230" y1="425" x2="1245" y2="445" class="contact-line" id="cr2sv-arm" stroke-linecap="round"/>
+    <line x1="1230" y1="455" x2="1230" y2="465" class="contact-line" id="cr2sv-b"/>
+    <text x="1255" y="438" font-size="11" font-weight="bold" fill="#1565C0">R2</text>
+</g>
+<line x1="1230" y1="465" x2="1230" y2="475" class="wire" id="w-sv1-r2-to-coil"/>
+<g id="g-sv1">
+    <text x="1245" y="473" class="component-sublabel">A1</text>
+    <rect x="1205" y="475" width="50" height="55" rx="4" class="coil-body" id="coil-sv1"/>
+    <text x="1230" y="500" class="component-label" font-size="11">SV1</text>
+    <text x="1230" y="517" class="component-sublabel">שסתום</text>
+    <text x="1245" y="542" class="component-sublabel">A2</text>
+    <line x1="1230" y1="530" x2="1230" y2="560" class="wire" id="w-sv1-bot"/>
+</g>
+
+<!-- ============ PISTON / CYLINDER (בוכנה) - moved to be blank placeholder ============ -->
+
+<!-- ============ TERMINAL STRIP ============ -->
+<!-- 14 terminals matching the original diagram -->
+<line x1="80" y1="590" x2="1370" y2="590" stroke="#999" stroke-width="1.5"/>
+<g font-size="10" fill="#555" text-anchor="middle">
+    <!-- Terminals 1-8 (left group) -->
+    <circle cx="120" cy="590" r="8" class="terminal-circle"/><text x="120" y="593" class="terminal-num">①</text>
+    <circle cx="155" cy="590" r="8" class="terminal-circle"/><text x="155" y="593" class="terminal-num">②</text>
+    <circle cx="250" cy="590" r="8" class="terminal-circle"/><text x="250" y="593" class="terminal-num">③</text>
+    <circle cx="310" cy="590" r="8" class="terminal-circle"/><text x="310" y="593" class="terminal-num">④</text>
+    <circle cx="380" cy="590" r="8" class="terminal-circle"/><text x="380" y="593" class="terminal-num">⑤</text>
+    <circle cx="440" cy="590" r="8" class="terminal-circle"/><text x="440" y="593" class="terminal-num">⑥</text>
+    <circle cx="530" cy="590" r="8" class="terminal-circle"/><text x="530" y="593" class="terminal-num">⑦</text>
+    <circle cx="580" cy="590" r="8" class="terminal-circle"/><text x="580" y="593" class="terminal-num">⑧</text>
+    <!-- Terminals 9-14 (right group) -->
+    <circle cx="700" cy="590" r="8" class="terminal-circle"/><text x="700" y="593" class="terminal-num">⑨</text>
+    <circle cx="780" cy="590" r="8" class="terminal-circle"/><text x="780" y="593" class="terminal-num">⑩</text>
+    <circle cx="870" cy="590" r="8" class="terminal-circle"/><text x="870" y="593" class="terminal-num">⑪</text>
+    <circle cx="950" cy="590" r="8" class="terminal-circle"/><text x="950" y="593" class="terminal-num">⑫</text>
+    <circle cx="1100" cy="590" r="8" class="terminal-circle"/><text x="1100" y="593" class="terminal-num">⑬</text>
+    <circle cx="1230" cy="590" r="8" class="terminal-circle"/><text x="1230" y="593" class="terminal-num">⑭</text>
+</g>
+
+<!-- Wire color labels at terminal strip -->
+<text x="250" y="615" class="wire-color-label" fill="#d32f2f">RD</text>
+<text x="310" y="615" class="wire-color-label">BK</text>
+<text x="380" y="615" class="wire-color-label">WH</text>
+<text x="440" y="615" class="wire-color-label" fill="#4CAF50">GRN</text>
+<text x="700" y="615" class="wire-color-label" fill="#d32f2f">RD</text>
+<text x="780" y="615" class="wire-color-label">BLK</text>
+<text x="950" y="615" class="wire-color-label">BK</text>
+<text x="1230" y="615" class="wire-color-label" fill="#888">GR</text>
+
+<!-- ============ DASHED LINE - PANEL / FIELD ============ -->
+<line x1="50" y1="630" x2="1400" y2="630" class="dashed-line"/>
+<text x="1380" y="575" font-size="10" fill="#888" text-anchor="end" writing-mode="vertical-rl">לוח הפעלה</text>
+<text x="1380" y="652" font-size="10" fill="#888" text-anchor="end" writing-mode="vertical-rl">שטח</text>
+<text x="700" y="25" class="section-label" font-size="13">מעגל בקרה - לוח הפעלה</text>
+
+<!-- ============ FIELD DEVICES ============ -->
+<!-- M1 MOTOR - connected to terminals ①② via 3-phase through contactor -->
+<g id="g-motor">
+    <line x1="120" y1="630" x2="120" y2="680" class="wire"/>
+    <line x1="155" y1="630" x2="155" y2="660" class="wire"/>
+    <line x1="155" y1="660" x2="120" y2="680" class="wire" stroke-dasharray="3,2"/>
+    <circle cx="120" cy="715" r="32" class="motor-circle" id="motor-circle"/>
+    <!-- Rotor lines inside motor for visible rotation -->
+    <g id="motor-rotor">
+        <line x1="120" y1="690" x2="120" y2="740" stroke="#555" stroke-width="2"/>
+        <line x1="95" y1="715" x2="145" y2="715" stroke="#555" stroke-width="2"/>
+        <line x1="102" y1="697" x2="138" y2="733" stroke="#555" stroke-width="2"/>
+        <line x1="138" y1="697" x2="102" y2="733" stroke="#555" stroke-width="2"/>
+    </g>
+    <text x="120" y="720" class="component-label" font-size="15">M1</text>
+    <text x="120" y="765" class="field-label">משאבה</text>
+    <text x="120" y="780" font-size="9" fill="#888" text-anchor="middle">Anti clock wise</text>
+    <path id="motor-arrow" d="M 100,705 A 18,18 0 1,1 135,702" fill="none" stroke="transparent" stroke-width="2" marker-end="url(#arrow)"/>
+    <!-- Motor wiring diagram -->
+    <text x="120" y="800" font-size="8" fill="#888" text-anchor="middle">U1→Z2 V1→U2 Z1→V2</text>
+</g>
+
+<!-- S1 BUTTON - connected between terminals ③ and ④ -->
+<g id="g-s1-field">
+    <line x1="250" y1="630" x2="250" y2="680" class="wire"/>
+    <!-- N.O. contact -->
+    <line x1="250" y1="680" x2="250" y2="690" stroke="#333" stroke-width="2.5"/>
+    <line x1="250" y1="690" x2="270" y2="710" stroke="#333" stroke-width="2.5" stroke-linecap="round" id="s1-field-arm"/>
+    <line x1="250" y1="720" x2="250" y2="730" stroke="#333" stroke-width="2.5"/>
+    <!-- Push button arrow -->
+    <line x1="260" y1="680" x2="280" y2="680" stroke="#4CAF50" stroke-width="1.5"/>
+    <line x1="280" y1="680" x2="280" y2="710" stroke="#4CAF50" stroke-width="1.5"/>
+    <polygon points="280,710 276,703 284,703" fill="#4CAF50"/>
+    <!-- Button circle -->
+    <circle cx="280" cy="675" r="6" fill="#4CAF50" stroke="#333" stroke-width="1.5"/>
+    <!-- Hand icon -->
+    <g transform="translate(288,660)" fill="#888" stroke="none">
+        <rect x="0" y="8" width="12" height="10" rx="2"/>
+        <rect x="2" y="0" width="3" height="10" rx="1.5"/>
+        <rect x="5" y="-2" width="3" height="12" rx="1.5"/>
+        <rect x="8" y="0" width="3" height="10" rx="1.5"/>
+        <rect x="11" y="2" width="3" height="8" rx="1.5"/>
+    </g>
+    <text x="298" y="685" font-size="7" fill="#888">☜</text>
+    <line x1="250" y1="730" x2="250" y2="745" class="wire"/>
+    <!-- Return wire to terminal ④ (24-) -->
+    <line x1="250" y1="745" x2="310" y2="745" class="wire"/>
+    <line x1="310" y1="630" x2="310" y2="745" class="wire"/>
+    <text x="250" y="760" class="field-label" font-weight="bold">S1</text>
+    <text x="250" y="775" class="field-label">כפתור 1 מפעיל</text>
+    <text x="240" y="655" class="wire-color-label" fill="#d32f2f">RD</text>
+    <text x="320" y="655" class="wire-color-label">BK</text>
+</g>
+<!-- Terminal ④ connects to 24- -->
+<line x1="310" y1="560" x2="310" y2="590" class="wire" id="w-t4-to-minus"/>
+
+<!-- S2 BUTTON - connected between terminals ⑤ and ⑥ -->
+<g id="g-s2-field">
+    <line x1="380" y1="630" x2="380" y2="680" class="wire"/>
+    <!-- N.O. contact -->
+    <line x1="380" y1="680" x2="380" y2="690" stroke="#333" stroke-width="2.5"/>
+    <line x1="380" y1="690" x2="400" y2="710" stroke="#333" stroke-width="2.5" stroke-linecap="round" id="s2-field-arm"/>
+    <line x1="380" y1="720" x2="380" y2="730" stroke="#333" stroke-width="2.5"/>
+    <!-- Push button arrow -->
+    <line x1="390" y1="680" x2="410" y2="680" stroke="#4CAF50" stroke-width="1.5"/>
+    <line x1="410" y1="680" x2="410" y2="710" stroke="#4CAF50" stroke-width="1.5"/>
+    <polygon points="410,710 406,703 414,703" fill="#4CAF50"/>
+    <!-- Button circle -->
+    <circle cx="410" cy="675" r="6" fill="#4CAF50" stroke="#333" stroke-width="1.5"/>
+    <!-- Hand icon -->
+    <g transform="translate(418,660)" fill="#888" stroke="none">
+        <rect x="0" y="8" width="12" height="10" rx="2"/>
+        <rect x="2" y="0" width="3" height="10" rx="1.5"/>
+        <rect x="5" y="-2" width="3" height="12" rx="1.5"/>
+        <rect x="8" y="0" width="3" height="10" rx="1.5"/>
+        <rect x="11" y="2" width="3" height="8" rx="1.5"/>
+    </g>
+    <text x="428" y="685" font-size="7" fill="#888">☜</text>
+    <line x1="380" y1="730" x2="380" y2="745" class="wire"/>
+    <line x1="380" y1="745" x2="440" y2="745" class="wire"/>
+    <line x1="440" y1="630" x2="440" y2="745" class="wire"/>
+    <text x="380" y="760" class="field-label" font-weight="bold">S2</text>
+    <text x="380" y="775" class="field-label">כפתור 2 מפעיל</text>
+    <text x="370" y="655" class="wire-color-label">WH</text>
+    <text x="450" y="655" class="wire-color-label" fill="#4CAF50">GRN</text>
+</g>
+<line x1="440" y1="560" x2="440" y2="590" class="wire" id="w-t6-to-minus"/>
+
+<!-- SV1 VALVE - connected to terminals ⑨ ⑩ -->
+<g id="g-sv1-field">
+    <line x1="700" y1="630" x2="700" y2="670" class="wire"/>
+    <rect x="675" y="670" width="50" height="40" rx="3" fill="#fff" stroke="#333" stroke-width="2" id="sv1-body"/>
+    <text x="700" y="688" class="component-label" font-size="11">SV1</text>
+    <text x="700" y="702" class="component-sublabel">A1 A2</text>
+    <line x1="725" y1="690" x2="780" y2="690" class="wire"/>
+    <line x1="780" y1="630" x2="780" y2="690" class="wire"/>
+    <text x="700" y="725" class="field-label">הפעל שסתום</text>
+    <text x="688" y="655" class="wire-color-label" fill="#d32f2f">RD</text>
+</g>
+
+<!-- ============ PISTON / CYLINDER (בוכנה) next to SV1 field ============ -->
+<g id="g-piston">
+    <!-- Connection pipe from SV1 field device -->
+    <line x1="725" y1="690" x2="755" y2="690" stroke="#888" stroke-width="3" stroke-dasharray="6,3"/>
+    <line x1="755" y1="690" x2="755" y2="660" stroke="#888" stroke-width="3" stroke-dasharray="6,3"/>
+    <!-- Cylinder body -->
+    <rect x="740" y="640" width="40" height="110" rx="4" fill="#f0f0f0" stroke="#555" stroke-width="2.5"/>
+    <!-- Cylinder top cap -->
+    <rect x="736" y="636" width="48" height="8" rx="3" fill="#999" stroke="#555" stroke-width="1.5"/>
+    <!-- Cylinder bottom cap -->
+    <rect x="736" y="746" width="48" height="8" rx="3" fill="#999" stroke="#555" stroke-width="1.5"/>
+    <!-- Rod exit hole -->
+    <rect x="754" y="752" width="12" height="4" fill="#bbb" stroke="#555" stroke-width="1"/>
+    <!-- Moving parts -->
+    <g id="piston-moving">
+        <!-- Piston head -->
+        <rect x="742" y="675" width="36" height="12" rx="2" fill="#888" stroke="#444" stroke-width="1.5"/>
+        <!-- Piston rod -->
+        <rect x="754" y="687" width="10" height="70" rx="2" fill="#aaa" stroke="#666" stroke-width="1"/>
+    </g>
+    <text x="760" y="775" font-size="10" fill="#555" text-anchor="middle">בוכנה</text>
+</g>
+
+<!-- EM1 EMERGENCY STOP - connected to terminals ⑪ ⑫ -->
+<g id="g-em1-field">
+    <line x1="870" y1="630" x2="870" y2="665" class="wire"/>
+    <circle cx="910" cy="690" r="22" fill="#f44336" stroke="#c62828" stroke-width="3" id="em1-body"/>
+    <text x="910" y="686" font-size="9" fill="white" text-anchor="middle" font-weight="bold">EM1</text>
+    <text x="910" y="698" font-size="7" fill="white" text-anchor="middle">STOP</text>
+    <line x1="870" y1="665" x2="870" y2="690" class="wire"/>
+    <line x1="870" y1="690" x2="888" y2="690" class="wire"/>
+    <line x1="932" y1="690" x2="950" y2="690" class="wire"/>
+    <line x1="950" y1="630" x2="950" y2="690" class="wire"/>
+    <text x="910" y="725" class="field-label">סכין עוצר</text>
+    <text x="910" y="740" class="field-label">לחצן חירום</text>
+    <text x="860" y="655" class="wire-color-label">BLK</text>
+</g>
+
+<!-- B1 PROXIMITY SENSOR - connected to terminals ⑬ ⑭ -->
+<g id="g-b1-field">
+    <line x1="1100" y1="630" x2="1100" y2="670" class="wire"/>
+    <polygon points="1100,675 1118,695 1100,715 1082,695" fill="#E3F2FD" stroke="#1565C0" stroke-width="2" id="b1-body"/>
+    <text x="1100" y="698" font-size="9" fill="#1565C0" text-anchor="middle" font-weight="bold">B1</text>
+    <line x1="1100" y1="715" x2="1100" y2="735" class="wire"/>
+    <line x1="1100" y1="735" x2="1230" y2="735" class="wire"/>
+    <line x1="1230" y1="630" x2="1230" y2="735" class="wire"/>
+    <text x="1150" y="755" class="field-label">חיישן קרבה</text>
+    <text x="1150" y="770" class="field-label">גליל במקום</text>
+    <text x="1090" y="655" class="wire-color-label">BK</text>
+    <text x="1240" y="655" class="wire-color-label" fill="#888">GR</text>
+</g>
+
+<!-- ============ Mechanical link dashed lines ============ -->
+<!-- S1 contact linked to S1 button -->
+<line x1="250" y1="325" x2="250" y2="630" class="mech-link" stroke="#4CAF50"/>
+<!-- S2 contact linked to S2 button -->
+<line x1="380" y1="325" x2="380" y2="630" class="mech-link" stroke="#4CAF50"/>
+
+</svg>
+</div>
+
+<script>
+// ============ STATE ============
+let s1 = false, s2 = false;
+let em1OK = true;   // true = circuit closed (normal)
+let b1Active = true; // true = cylinder in position
+
+let t1Timer = 0, t2Timer = 0, t3Timer = 0;
+let t1Contact = false, t2Contact = false, t3Contact = false;
+let t3Active = false;
+let r1 = false, r2 = false;
+let cont = false, sv1 = false, motorOn = false;
+
+const TIMER_DELAY = 500; // 0.5 second ON-delay
+const T3_DELAY = 8000;   // T3 runs for 8 seconds then shuts off
+const DT = 50; // update interval
+
+// ============ BUTTON HANDLERS ============
+function pressS1() { s1 = true; document.getElementById('btnS1').classList.add('pressed'); }
+function releaseS1() { s1 = false; document.getElementById('btnS1').classList.remove('pressed'); }
+function pressS2() { s2 = true; document.getElementById('btnS2').classList.add('pressed'); }
+function releaseS2() { s2 = false; document.getElementById('btnS2').classList.remove('pressed'); }
+
+function toggleEM1() {
+    em1OK = !em1OK;
+    const btn = document.getElementById('btnEM1');
+    btn.classList.toggle('tripped', !em1OK);
+    btn.innerHTML = em1OK ? 'EM1<br>חירום [E]' : 'EM1<br>נלחץ! [E]';
+}
+
+function toggleB1() {
+    b1Active = !b1Active;
+    const btn = document.getElementById('btnB1');
+    btn.classList.toggle('inactive', !b1Active);
+    btn.textContent = b1Active ? 'B1 חיישן קרבה ✓ [B]' : 'B1 חיישן קרבה ✗ [B]';
+}
+
+// ============ SIMULATION LOOP ============
+function update() {
+    // T1: contact closes IMMEDIATELY, opens after 1 second
+    if (s1) { t1Timer = Math.min(t1Timer + DT, TIMER_DELAY); } else { t1Timer = 0; }
+    t1Contact = s1 && (t1Timer < TIMER_DELAY);
+
+    // T2: contact closes IMMEDIATELY, opens after 1 second
+    if (s2) { t2Timer = Math.min(t2Timer + DT, TIMER_DELAY); } else { t2Timer = 0; }
+    t2Contact = s2 && (t2Timer < TIMER_DELAY);
+
+    // R1: energized through timer contacts OR self-held via R1:13-14
+    // R1 drops when S1 or S2 released, or EM1 pressed
+    let r1TimerFeed = t1Contact && t2Contact;
+    if (r1TimerFeed) r1 = true;        // latch on
+    if (!s1 || !s2) r1 = false;        // releasing S1 or S2 breaks R1
+    if (!em1OK) r1 = false;            // EM1 breaks self-hold
+
+    // R2: fed by B1 proximity sensor (24V)
+    r2 = b1Active;
+
+    // T3 timer: fed through R2:9-5 AND R1:10-6 contacts in series
+    // T3 activates IMMEDIATELY when fed, starts counting right away
+    let t3Feed = r1 && r2;
+    if (t3Feed && !t3Active) {
+        t3Active = true;   // latch on
+        t3Timer = 0;       // reset timer only on first activation
+    }
+    if (t3Active) {
+        t3Timer = Math.min(t3Timer + DT, T3_DELAY);
+        if (t3Timer >= T3_DELAY) {
+            t3Active = false; // auto-off after 30 seconds
+            t3Timer = 0;
+        }
+    }
+    t3Contact = t3Active;
+
+    // Contactor (מגעון): through T3:15-18 → EM1(NC) → B1(NO)
+    cont = t3Contact && em1OK && b1Active;
+
+    // SV1: through T3:15-18 + S1 + S2 + EM1(NC) + R1 + R2 in series
+    sv1 = t3Contact && s1 && s2 && em1OK && r1 && r2;
+
+    // Motor: runs when contactor energized
+    motorOn = cont;
+
+    updateVisuals();
+}
+
+// ============ VISUAL UPDATES ============
+function updateVisuals() {
+    // Timer coils
+    setEnergized('coil-t1', s1);
+    setEnergized('coil-t2', s2);
+    setIndicator('ind-t1', s1);
+    setIndicator('ind-t2a', s2);
+    setIndicator('ind-t2b', s2);
+
+    // S1, S2 contacts in control circuit (N.O. - close when pressed)
+    updateNOContact('cs1-arm', s1, 250, 285, 265, 305);
+    updateNOContact('cs2-arm', s2, 380, 285, 395, 305);
+
+    // S1, S2 field contacts (bottom) - close when pressed
+    updateNOContact('s1-field-arm', s1, 250, 690, 270, 710);
+    updateNOContact('s2-field-arm', s2, 380, 690, 400, 710);
+
+    // Timer progress bars
+    setTimerBar('bar-t1', t1Timer / TIMER_DELAY, 48);
+    setTimerBar('bar-t2', t2Timer / TIMER_DELAY, 48);
+    setTimerBar('bar-t3', t3Timer / T3_DELAY, 48);
+
+    // Timer countdown displays
+    const t1Elapsed = (t1Timer / 1000).toFixed(1);
+    const t1Total = (TIMER_DELAY / 1000).toFixed(1);
+    const t1Remain = ((TIMER_DELAY - t1Timer) / 1000).toFixed(1);
+    document.getElementById('timer-t1-display').textContent = t1Elapsed + ' / ' + t1Total;
+    document.getElementById('timer-t1-countdown').textContent = '⏱ ' + t1Remain + 's';
+    document.getElementById('timer-t1-countdown').setAttribute('fill', s1 ? '#c62828' : '#999');
+
+    const t2Elapsed = (t2Timer / 1000).toFixed(1);
+    const t2Total = (TIMER_DELAY / 1000).toFixed(1);
+    const t2Remain = ((TIMER_DELAY - t2Timer) / 1000).toFixed(1);
+    document.getElementById('timer-t2-display').textContent = t2Elapsed + ' / ' + t2Total;
+    document.getElementById('timer-t2-countdown').textContent = '⏱ ' + t2Remain + 's';
+    document.getElementById('timer-t2-countdown').setAttribute('fill', s2 ? '#c62828' : '#999');
+
+    const t3Elapsed = (t3Timer / 1000).toFixed(1);
+    const t3Total = (T3_DELAY / 1000).toFixed(1);
+    const t3Remain = ((T3_DELAY - t3Timer) / 1000).toFixed(1);
+    document.getElementById('timer-t3-display').textContent = t3Elapsed + ' / ' + t3Total;
+    document.getElementById('timer-t3-countdown').textContent = '⏱ ' + t3Remain + 's';
+    document.getElementById('timer-t3-countdown').setAttribute('fill', t3Active ? '#c62828' : '#999');
+
+    // Timer status text
+    document.getElementById('stT1').textContent = 'T1: ' + t1Elapsed + 's';
+    document.getElementById('stT1').classList.toggle('active', s1);
+    document.getElementById('stT2').textContent = 'T2: ' + t2Elapsed + 's';
+    document.getElementById('stT2').classList.toggle('active', s2);
+
+    // T1 contact 15-18 (N.O.)
+    updateNOContact('ct1-arm', t1Contact, 500, 115, 515, 135);
+    // T2 contact 15-18 (N.O.)
+    updateNOContact('ct2-arm', t2Contact, 500, 195, 515, 215);
+
+    // S1, S2 contacts in self-hold path (N.O. - close when pressed)
+    updateNOContact('cs1sh-arm', s1, 610, 90, 625, 110);
+    updateNOContact('cs2sh-arm', s2, 610, 155, 625, 175);
+
+    // R1 self-holding contact (9-5) - closes when R1 energized
+    updateNOContact('cr1sh-arm', r1, 610, 220, 625, 240);
+
+    // R1 coil
+    setEnergized('coil-r1', r1);
+    document.getElementById('stR1').classList.toggle('active', r1);
+
+    // B1 contact for R2 feed - closes when B1 active
+    updateNOContact('cb1r2-arm', b1Active, 1100, 145, 1115, 165);
+
+    // R2 coil
+    setEnergized('coil-r2', r2);
+    document.getElementById('stR2').classList.toggle('active', r2);
+
+    // R1 contact (10-6) - closes when R1 energized
+    updateNOContact('cr1a-arm', r1, 730, 195, 745, 215);
+
+    // R2 contact (9-5) - closes when R2 energized
+    updateNOContact('cr2-arm', r2, 730, 115, 745, 135);
+
+    // T3 coil & contact
+    setEnergized('coil-t3', t3Active);
+    setIndicator('ind-t3', t3Active);
+    document.getElementById('stT3').classList.toggle('active', t3Active);
+
+    // T3 contact for SV1 column
+    updateNOContact('ct3sv-arm', t3Contact, 1230, 115, 1245, 135);
+    // S1 contact in SV1 circuit
+    updateNOContact('cs1sv-arm', s1, 1230, 185, 1245, 205);
+    // S2 contact in SV1 circuit
+    updateNOContact('cs2sv-arm', s2, 1230, 255, 1245, 275);
+    // EM1 N.C. contact in SV1 circuit
+    updateNCContact('cem1sv-arm', em1OK, 1230, 315, 1215, 335);
+    // R1 N.O. contact in SV1 circuit
+    updateNOContact('cr1sv-arm', r1, 1230, 365, 1245, 385);
+    // R2 N.O. contact in SV1 circuit
+    updateNOContact('cr2sv-arm', r2, 1230, 425, 1245, 445);
+
+    // T3 contact 15-18
+    updateNOContact('ct3-arm', t3Contact, 870, 115, 885, 135);
+
+    // EM1 contact (N.C.)
+    updateNCContact('cem1-arm', em1OK, 870, 205, 855, 225);
+
+    // B1 contact (N.O.)
+    updateNOContact('cb1-arm', b1Active, 870, 270, 885, 290);
+
+    // Contactor coil (מגעון)
+    setEnergized('coil-cont', cont);
+    document.getElementById('stC1cont').classList.toggle('active', cont);
+
+    // SV1 coil
+    setEnergized('coil-sv1', sv1);
+    document.getElementById('stSV1').classList.toggle('active', sv1);
+    const sv1Body = document.getElementById('sv1-body');
+    if (sv1Body) {
+        sv1Body.style.fill = sv1 ? '#C8E6C9' : '#fff';
+        sv1Body.style.stroke = sv1 ? '#2E7D32' : '#333';
+    }
+
+    // Motor
+    const motorCircle = document.getElementById('motor-circle');
+    motorCircle.classList.toggle('running', motorOn);
+    document.getElementById('stMotor').classList.toggle('motor-on', motorOn);
+    document.getElementById('motor-arrow').style.stroke = motorOn ? '#2E7D32' : 'transparent';
+
+    // S1, S2 field indicators
+    document.getElementById('s1-circle').style.fill = s1 ? '#81C784' : '#4CAF50';
+    document.getElementById('s2-circle').style.fill = s2 ? '#81C784' : '#4CAF50';
+
+    // EM1 field
+    document.getElementById('em1-body').style.fill = em1OK ? '#f44336' : '#880E4F';
+
+    // B1 field
+    document.getElementById('b1-body').style.fill = b1Active ? '#BBDEFB' : '#ECEFF1';
+    document.getElementById('b1-body').style.stroke = b1Active ? '#1565C0' : '#999';
+
+    // === Wire energization ===
+    // T1 coil circuit
+    setWireEnergized('w-t1-top', s1);
+    setWireEnergized('w-t1-mid', s1);
+    setWireEnergized('w-s1c-top', s1);
+    setWireEnergized('w-s1c-bot', s1);
+
+    // T2 coil circuit
+    setWireEnergized('w-t2-top', s2);
+    setWireEnergized('w-t2-mid', s2);
+    setWireEnergized('w-s2c-top', s2);
+    setWireEnergized('w-s2c-bot', s2);
+
+    // Timer contacts → junction
+    setWireEnergized('w-c-top1', true);
+    setWireEnergized('w-t1t2-mid', t1Contact);
+    let bothTimers = t1Contact && t2Contact;
+    setWireEnergized('w-junc-down', bothTimers);
+    setWireEnergized('w-junc-to-r1', bothTimers);
+
+    // R1 self-holding path: 24+ → S1 → S2 → R1:9-5 → R1:A1
+    let selfHoldActive = s1 && s2 && r1;
+    setWireEnergized('w-r1sh-top', s1);
+    setWireEnergized('w-s1sh-to-s2sh', s1 && s2);
+    setWireEnergized('w-s2sh-to-r1sh', s1 && s2);
+
+    // R1 coil fed from either path
+    setWireEnergized('w-r1-top', r1);
+    setWireEnergized('w-r1-to-minus', r1);
+
+    // R2 feed path: 24+ → B1 → R2
+    setWireEnergized('w-r2-feed-top', b1Active);
+    setWireEnergized('w-b1-to-r2', b1Active);
+    setWireEnergized('w-r2-bot', r2);
+
+    // R2/R1 contact path → T3
+    setWireEnergized('w-r1c-top', true);
+    setWireEnergized('w-r2c-to-r1c', r2);
+    setWireEnergized('w-r1c-to-t3', r1 && r2);
+    setWireEnergized('w-t3-bot', t3Active);
+
+    // T3 contact → EM1(NC) → B1(NO) → contactor + SV1
+    setWireEnergized('w-t3c-top', true);
+    setWireEnergized('w-t3c-to-junc2', t3Contact);
+    setWireEnergized('w-contactor-feed', t3Contact);
+    setWireEnergized('w-em-to-b1', t3Contact && em1OK);
+    // SV1 column wires: T3 → S1 → S2 → EM1 → SV1
+    setWireEnergized('w-sv1c-top', true);
+    setWireEnergized('w-sv1-t3-to-s1', t3Contact);
+    setWireEnergized('w-sv1-s1-to-s2', t3Contact && s1);
+    setWireEnergized('w-sv1-s2-to-em1', t3Contact && s1 && s2);
+    setWireEnergized('w-sv1-em1-to-r1', t3Contact && s1 && s2 && em1OK);
+    setWireEnergized('w-sv1-r1-to-r2', t3Contact && s1 && s2 && em1OK && r1);
+    setWireEnergized('w-sv1-r2-to-coil', t3Contact && s1 && s2 && em1OK && r1 && r2);
+    setWireEnergized('w-sv1-bot', sv1);
+}
+
+function setEnergized(id, state) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('energized', state);
+}
+
+function setIndicator(id, state) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('on', state);
+}
+
+function setTimerBar(id, ratio, maxW) {
+    const el = document.getElementById(id);
+    if (el) el.setAttribute('width', Math.max(0, ratio * maxW));
+}
+
+function setWireEnergized(id, state) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('energized', state);
+}
+
+function updateNOContact(armId, closed, x1, y1, x2, y2) {
+    const arm = document.getElementById(armId);
+    if (!arm) return;
+    if (closed) {
+        arm.setAttribute('x1', x1);
+        arm.setAttribute('y1', y1);
+        arm.setAttribute('x2', x1);
+        arm.setAttribute('y2', y2);
+        arm.classList.add('closed');
+    } else {
+        arm.setAttribute('x1', x1);
+        arm.setAttribute('y1', y1);
+        arm.setAttribute('x2', x2);
+        arm.setAttribute('y2', y2);
+        arm.classList.remove('closed');
+    }
+}
+
+function updateNCContact(armId, closed, x1, y1, x2, y2) {
+    const arm = document.getElementById(armId);
+    if (!arm) return;
+    if (closed) {
+        arm.setAttribute('x1', x1);
+        arm.setAttribute('y1', y1);
+        arm.setAttribute('x2', x1);
+        arm.setAttribute('y2', y2 + (y2 - y1));
+        arm.classList.add('closed');
+    } else {
+        arm.setAttribute('x1', x1);
+        arm.setAttribute('y1', y1);
+        arm.setAttribute('x2', x2);
+        arm.setAttribute('y2', y2);
+        arm.classList.remove('closed');
+    }
+}
+
+// ============ MOTOR ROTATION ============
+let motorAngle = 0;
+function animateMotor() {
+    if (motorOn) {
+        motorAngle = (motorAngle - 5) % 360;
+        const rotor = document.getElementById('motor-rotor');
+        rotor.style.transformOrigin = '120px 715px';
+        rotor.style.transform = `rotate(${motorAngle}deg)`;
+    }
+}
+
+// ============ PISTON ANIMATION ============
+let pistonPos = 0;
+const PISTON_MAX = 45;
+const PISTON_SPEED = 1;
+function animatePiston() {
+    // Emergency stop: piston freezes in place
+    if (!em1OK) {
+        // don't move - stay where it is
+        return;
+    }
+    const target = sv1 ? PISTON_MAX : 0;
+    if (pistonPos < target) pistonPos = Math.min(pistonPos + PISTON_SPEED, target);
+    else if (pistonPos > target) pistonPos = Math.max(pistonPos - PISTON_SPEED, target);
+    const pm = document.getElementById('piston-moving');
+    pm.setAttribute('transform', `translate(0, ${pistonPos})`);
+}
+
+// ============ MAIN LOOP ============
+setInterval(update, DT);
+setInterval(animateMotor, 50);
+setInterval(animatePiston, 50);
+
+document.getElementById('btnB1').textContent = 'B1 חיישן קרבה ✓ [B]';
+
+// ============ KEYBOARD ============
+document.addEventListener('keydown', function(e) {
+    if (e.repeat) return;
+    const key = e.key.toLowerCase();
+    if (key === 'z') { pressS1(); }
+    else if (key === 'm') { pressS2(); }
+    else if (key === 'e') { toggleEM1(); }
+    else if (key === 'b') { toggleB1(); }
+});
+
+document.addEventListener('keyup', function(e) {
+    const key = e.key.toLowerCase();
+    if (key === 'z') { releaseS1(); }
+    else if (key === 'm') { releaseS2(); }
+});
+</script>
+</body>
+</html>
